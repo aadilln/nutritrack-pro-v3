@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NutriTrack PRO V3 | Cyberpunk Ecosystem</title>
+    <style>
+        :root {
+            --bg-color: #0a0b10;
+            --card-bg: #151921;
+            --text-color: #e0e0e0;
+            --accent-color: #00d4aa;
+            --accent-glow: rgba(0, 212, 170, 0.4);
+            --danger-color: #ff2e63;
+            --secondary-text: #888ea8;
+            --border-color: #2a2f3b;
+            --header-gradient: linear-gradient(90deg, #0a0b10, #1a1f29, #00d4aa, #1a1f29, #0a0b10);
+            --ring-bg: #1f242d;
+            --transition-speed: 0.3s;
+        }
+
+        [data-theme="light"] {
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #2d3436;
+            --accent-color: #00b894;
+            --accent-glow: rgba(0, 184, 148, 0.15);
+            --danger-color: #d63031;
+            --secondary-text: #636e72;
+            --border-color: #dfe6e9;
+            --header-gradient: linear-gradient(90deg, #ffffff, #f4f7f6, #00b894, #f4f7f6, #ffffff);
+            --ring-bg: #e9ecef;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-color); transition: background-color 0.3s; line-height: 1.6; padding-bottom: 3rem; overflow-x: hidden; }
+
+        header {
+            background: var(--header-gradient);
+            background-size: 200% 100%;
+            animation: gradientMove 10s ease infinite;
+            padding: 1.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            position: sticky; top: 0; z-index: 1000;
+            border-bottom: 2px solid var(--accent-color);
+        }
+
+        @keyframes gradientMove { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+        .logo { font-size: 1.8rem; font-weight: 900; color: var(--accent-color); text-transform: uppercase; letter-spacing: 3px; text-shadow: 0 0 15px var(--accent-glow); }
+
+        .container { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; display: grid; grid-template-columns: repeat(12, 1fr); gap: 1.5rem; }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 20px;
+            padding: 1.5rem;
+            border: 1px solid var(--border-color);
+            transition: transform 0.3s, box-shadow 0.3s;
+            position: relative;
+            animation: slideUp 0.6s ease-out forwards;
+        }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 0 30px var(--accent-glow); border-color: var(--accent-color); }
+
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        h2 { font-size: 1.2rem; margin-bottom: 1.2rem; color: var(--accent-color); text-transform: uppercase; letter-spacing: 1.5px; display: flex; align-items: center; gap: 0.5rem; }
+
+        /* Dashboard Spans */
+        .col-4 { grid-column: span 4; }
+        .col-6 { grid-column: span 6; }
+        .col-8 { grid-column: span 8; }
+        .col-12 { grid-column: span 12; }
+
+        @media (max-width: 900px) { .col-4, .col-6, .col-8 { grid-column: span 12; } }
+
+        /* Calorie Ring */
+        .dashboard-main { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .calorie-ring { position: relative; width: 180px; height: 180px; margin-bottom: 1rem; }
+        .calorie-ring svg { width: 180px; height: 180px; transform: rotate(-90deg); }
+        .circle-bg { fill: none; stroke: var(--ring-bg); stroke-width: 12; }
+        .circle-progress { fill: none; stroke: var(--accent-color); stroke-width: 12; stroke-linecap: round; stroke-dasharray: 527.7; stroke-dashoffset: 527.7; transition: stroke-dashoffset 1s ease; filter: drop-shadow(0 0 5px var(--accent-glow)); }
+        .calorie-info { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
+        .calories-remaining { font-size: 2rem; font-weight: 900; }
+
+        /* Modal Styles */
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 2000; opacity: 0; pointer-events: none; transition: 0.3s;
+        }
+        .modal.active { opacity: 1; pointer-events: all; }
+        .modal-content {
+            background: var(--card-bg); padding: 2.5rem; border-radius: 24px;
+            width: 90%; max-width: 500px; border: 2px solid var(--accent-color);
+            box-shadow: 0 0 50px var(--accent-glow);
+        }
+
+        /* Inputs */
+        .form-group { margin-bottom: 1.2rem; }
+        label { display: block; margin-bottom: 0.4rem; font-size: 0.8rem; color: var(--secondary-text); text-transform: uppercase; }
+        input, select {
+            width: 100%; padding: 0.8rem; border-radius: 10px;
+            background: var(--bg-color); border: 1px solid var(--border-color);
+            color: var(--text-color); outline: none; transition: 0.3s;
+        }
+        input:focus, select:focus { border-color: var(--accent-color); box-shadow: 0 0 10px var(--accent-glow); }
+
+        .btn {
+            width: 100%; padding: 0.9rem; border-radius: 10px;
+            background: var(--accent-color); color: var(--bg-color);
+            border: none; font-weight: 800; cursor: pointer;
+            text-transform: uppercase; letter-spacing: 1px; transition: 0.2s;
+        }
+        .btn:hover { transform: translateY(-3px); box-shadow: 0 5px 15px var(--accent-glow); }
+
+        /* Water Tracker */
+        .water-visual {
+            height: 100px; width: 100%; background: var(--ring-bg);
+            border-radius: 15px; position: relative; overflow: hidden; margin: 1rem 0;
+            border: 1px solid var(--border-color);
+        }
+        .water-fill {
+            position: absolute; bottom: 0; left: 0; width: 100%;
+            background: linear-gradient(0deg, #00d4aa, #00b894);
+            transition: height 0.5s ease;
+        }
+        .water-wave {
+            position: absolute; top: -10px; left: 0; width: 200%; height: 20px;
+            background: url('data:image/svg+xml;utf8,<svg viewBox="0 0 100 20" xmlns="http://www.w3.org/2000/svg"><path d="M0 10 Q 25 20 50 10 T 100 10 V 20 H 0 Z" fill="%2300d4aa" /></svg>');
+            background-size: 50% 100%; animation: wave 2s linear infinite;
+        }
+        @keyframes wave { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+        /* Tabs */
+        .tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; overflow-x: auto; padding-bottom: 0.5rem; }
+        .tab {
+            padding: 0.6rem 1.2rem; border-radius: 10px; background: var(--ring-bg);
+            cursor: pointer; font-size: 0.8rem; font-weight: 700; white-space: nowrap;
+            transition: 0.3s; border: 1px solid var(--border-color);
+        }
+        .tab.active { background: var(--accent-color); color: var(--bg-color); border-color: var(--accent-color); }
+
+        /* Quote Card */
+        .quote-card { text-align: center; font-style: italic; }
+        .quote-text { font-size: 1.3rem; margin-bottom: 1rem; color: var(--text-color); transition: opacity 0.5s; }
+        .quote-author { font-size: 0.9rem; color: var(--accent-color); font-weight: bold; }
+
+        /* Photos */
+        .photo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .photo-box {
+            aspect-ratio: 1; background: var(--ring-bg); border-radius: 15px;
+            display: flex; align-items: center; justify-content: center;
+            border: 2px dashed var(--border-color); overflow: hidden; position: relative;
+        }
+        .photo-box img { width: 100%; height: 100%; object-fit: cover; }
+        .upload-overlay { position: absolute; bottom: 0; background: rgba(0,0,0,0.6); width: 100%; padding: 0.5rem; text-align: center; cursor: pointer; }
+
+        /* Meal Detail Items */
+        .meal-item {
+            background: var(--bg-color); padding: 1rem; border-radius: 12px;
+            margin-bottom: 0.8rem; display: flex; justify-content: space-between;
+            align-items: center; border: 1px solid var(--border-color);
+            cursor: pointer; animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+
+        /* Category Header */
+        .cat-header { display: flex; justify-content: space-between; margin: 1rem 0 0.5rem; font-size: 0.8rem; color: var(--accent-color); font-weight: 900; }
+
+        /* Confetti Canvas */
+        #confetti { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3000; }
+
+        /* Search Autocomplete */
+        .search-container { position: relative; }
+        #suggestions {
+            position: absolute; top: 100%; left: 0; width: 100%;
+            background: var(--card-bg); border: 1px solid var(--accent-color);
+            border-radius: 0 0 10px 10px; z-index: 100; max-height: 200px; overflow-y: auto; display: none;
+        }
+        .suggestion-item { padding: 0.8rem; cursor: pointer; border-bottom: 1px solid var(--border-color); }
+        .suggestion-item:hover { background: var(--accent-glow); }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            font-size: 0.8rem;
+            color: var(--secondary-text);
+            border-top: 1px solid var(--border-color);
+            margin-top: 3rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <canvas id="confetti"></canvas>
+
+    <header>
+        <div class="logo">NutriTrack PRO V3</div>
+        <div style="display: flex; gap: 1rem; align-items: center;">
+            <div id="streakBadge" style="color: var(--accent-color); font-weight: bold;">🔥 0 Day Streak</div>
+            <button class="btn" id="themeToggle" style="width: auto; padding: 0.5rem 1rem;">Light</button>
+            <button class="btn" id="exportBtn" style="width: auto; padding: 0.5rem 1rem; background: var(--secondary-text);">Export</button>
+        </div>
+    </header>
+
+    <!-- First Time Setup Modal -->
+    <div class="modal" id="profileModal">
+        <div class="modal-content">
+            <h2>Welcome to PRO V3</h2>
+            <p style="margin-bottom: 1.5rem; font-size: 0.9rem; color: var(--secondary-text);">Let's personalize your targets.</p>
+            <form id="profileForm">
+                <div class="form-group"><label>Name</label><input type="text" id="profName" required></div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group"><label>Age</label><input type="number" id="profAge" required></div>
+                    <div class="form-group"><label>Gender</label><select id="profGender"><option value="male">Male</option><option value="female">Female</option></select></div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group"><label>Height (cm)</label><input type="number" id="profHeight" required></div>
+                    <div class="form-group"><label>Weight (kg)</label><input type="number" id="profWeight" required></div>
+                </div>
+                <div class="form-group">
+                    <label>Activity Level</label>
+                    <select id="profActivity">
+                        <option value="1.2">Sedentary (Office job)</option>
+                        <option value="1.375">Light (1-3 days/week)</option>
+                        <option value="1.55">Moderate (3-5 days/week)</option>
+                        <option value="1.725">Active (6-7 days/week)</option>
+                        <option value="1.9">Extra Active (Athlete)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Your Goal</label>
+                    <select id="profGoal">
+                        <option value="-500">Weight Loss</option>
+                        <option value="0">Maintain Weight</option>
+                        <option value="500">Muscle Gain</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn">Finish Setup</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Nutrition Detail Modal -->
+    <div class="modal" id="detailModal">
+        <div class="modal-content" id="detailContent"></div>
+    </div>
+
+    <div class="container">
+        <!-- Main Dashboard -->
+        <div class="card col-4 dashboard-main">
+            <h2>Dashboard</h2>
+            <div class="calorie-ring">
+                <svg><circle class="circle-bg" cx="90" cy="90" r="84"></circle><circle class="circle-progress" id="progressRing" cx="90" cy="90" r="84"></circle></svg>
+                <div class="calorie-info">
+                    <span class="calories-remaining" id="calRem">0</span>
+                    <div style="font-size: 0.7rem; color: var(--secondary-text);">Remaining</div>
+                </div>
+            </div>
+            <div id="greeting" style="font-weight: bold; margin-bottom: 1rem;">Hello!</div>
+            <div style="width: 100%; font-size: 0.8rem;">
+                <div style="display:flex; justify-content: space-between;"><span>Goal</span><span id="targetText">0 kcal</span></div>
+                <div style="display:flex; justify-content: space-between;"><span>Eaten</span><span id="eatenText">0 kcal</span></div>
+                <div style="display:flex; justify-content: space-between;"><span>Burned</span><span id="burnedText" style="color: var(--danger-color);">0 kcal</span></div>
+            </div>
+        </div>
+
+        <!-- Water Tracker -->
+        <div class="card col-4">
+            <h2>H2O Tracker</h2>
+            <div style="text-align: center; font-size: 1.5rem; font-weight: 900;"><span id="waterCount">0</span> / 8 <small>Glasses</small></div>
+            <div class="water-visual"><div class="water-fill" id="waterFill"><div class="water-wave"></div></div></div>
+            <div style="display: flex; gap: 1rem;">
+                <button class="btn" id="waterMinus" style="background: var(--danger-color);">-</button>
+                <button class="btn" id="waterPlus">+</button>
+            </div>
+        </div>
+
+        <!-- Quote Card -->
+        <div class="card col-4 quote-card">
+            <h2>Motivation</h2>
+            <div class="quote-text" id="quoteText">"The only bad workout is the one that didn't happen."</div>
+            <div class="quote-author" id="quoteAuthor">- Unknown</div>
+            <button class="btn" id="refreshQuote" style="width: auto; margin-top: 1rem; font-size: 0.7rem; padding: 0.4rem 1rem;">Next Quote</button>
+        </div>
+
+        <!-- Meal Logger -->
+        <div class="card col-8">
+            <h2>Meal Logger</h2>
+            <div class="tabs">
+                <div class="tab active" data-cat="Breakfast">Breakfast</div>
+                <div class="tab" data-cat="Lunch">Lunch</div>
+                <div class="tab" data-cat="Dinner">Dinner</div>
+                <div class="tab" data-cat="Snacks">Snacks</div>
+            </div>
+            <form id="mealForm">
+                <div class="search-container">
+                    <input type="text" id="mealName" placeholder="Search food..." autocomplete="off" required>
+                    <div id="suggestions"></div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem;">
+                    <div class="form-group"><label>Grams</label><input type="number" id="mealWeight" value="100"></div>
+                    <div class="form-group"><label>Calories</label><input type="number" id="mealCals" required></div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem;">
+                    <div class="form-group"><label>P (g)</label><input type="number" id="mealP" required></div>
+                    <div class="form-group"><label>C (g)</label><input type="number" id="mealC" required></div>
+                    <div class="form-group"><label>F (g)</label><input type="number" id="mealF" required></div>
+                </div>
+                <button type="submit" class="btn">Log Food</button>
+            </form>
+            <div id="mealList"></div>
+        </div>
+
+        <!-- Activity & Photos -->
+        <div class="col-4" style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <!-- Exercise Logger -->
+            <div class="card">
+                <h2>Burn Calories</h2>
+                <form id="burnForm">
+                    <div class="form-group"><label>Activity</label><select id="burnAct"><option value="5">Walking</option><option value="10">Running</option><option value="8">Cycling</option><option value="4">Yoga</option><option value="12">HIIT / Gym</option></select></div>
+                    <div class="form-group"><label>Duration (mins)</label><input type="number" id="burnDur" placeholder="30" required></div>
+                    <button type="submit" class="btn" style="background: var(--danger-color);">Log Burn</button>
+                </form>
+            </div>
+
+            <!-- Progress Photos -->
+            <div class="card">
+                <h2>Progress Photos</h2>
+                <div class="photo-grid">
+                    <div class="photo-box" id="photoBefore"><span>Before</span></div>
+                    <div class="photo-box" id="photoAfter"><span>After</span></div>
+                </div>
+                <input type="file" id="photoInput" style="display: none;" accept="image/*">
+                <button class="btn" style="margin-top: 1rem; font-size: 0.7rem;" id="uploadBtn">Update Photo</button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        Created & Designed by Aadil | NutriTrack Pro V3 © 2026 | All Rights Reserved
+    </footer>
+
+    <script>
+        const FOOD_DB = [
+            { name: "White Rice", c: 130, p: 2.7, cr: 28, f: 0.3 },
+            { name: "Chicken Breast", c: 165, p: 31, cr: 0, f: 3.6 },
+            { name: "Egg (Large)", c: 155, p: 13, cr: 1.1, f: 11 },
+            { name: "Banana", c: 89, p: 1.1, cr: 23, f: 0.3 },
+            { name: "Whole Milk", c: 61, p: 3.2, cr: 4.8, f: 3.3 },
+            { name: "Brown Bread", c: 247, p: 9, cr: 41, f: 3 },
+            { name: "Chicken Biryani", c: 180, p: 9, cr: 22, f: 7 },
+            { name: "Dal Tadka", c: 120, p: 6, cr: 15, f: 4 },
+            { name: "Whole Wheat Roti", c: 260, p: 9, cr: 55, f: 3 },
+            { name: "Oats", c: 389, p: 17, cr: 66, f: 7 },
+            { name: "Apple", c: 52, p: 0.3, cr: 14, f: 0.2 },
+            { name: "Paneer", c: 265, p: 18, cr: 1.2, f: 20 },
+            { name: "Curd / Yogurt", c: 61, p: 3.5, cr: 4.7, f: 3.3 },
+            { name: "Almonds", c: 579, p: 21, cr: 22, f: 50 },
+            { name: "Whey Protein Shake", c: 120, p: 24, cr: 3, f: 1.5 },
+            { name: "Pasta (Cooked)", c: 131, p: 5, cr: 25, f: 1.1 },
+            { name: "Salmon", c: 208, p: 20, cr: 0, f: 13 },
+            { name: "Broccoli", c: 34, p: 2.8, cr: 7, f: 0.4 },
+            { name: "Sweet Potato", c: 86, p: 1.6, cr: 20, f: 0.1 },
+            { name: "Avocado", c: 160, p: 2, cr: 9, f: 15 },
+            { name: "Peanut Butter", c: 588, p: 25, cr: 20, f: 50 },
+            { name: "Quinoa", c: 120, p: 4.4, cr: 21, f: 1.9 },
+            { name: "Greek Yogurt", c: 59, p: 10, cr: 3.6, f: 0.4 },
+            { name: "Spinach", c: 23, p: 2.9, cr: 3.6, f: 0.4 },
+            { name: "Potato (Boiled)", c: 77, p: 2, cr: 17, f: 0.1 },
+            { name: "Cottage Cheese", c: 98, p: 11, cr: 3.4, f: 4.3 },
+            { name: "Tuna (Canned)", c: 132, p: 28, cr: 0, f: 1 },
+            { name: "Black Beans", c: 132, p: 8.9, cr: 23, f: 0.5 },
+            { name: "Olive Oil", c: 884, p: 0, cr: 0, f: 100 },
+            { name: "Walnuts", c: 654, p: 15, cr: 14, f: 65 }
+        ];
+
+        const QUOTES = [
+            { t: "Action is the foundational key to all success.", a: "Pablo Picasso" },
+            { t: "The standard you walk past is the standard you accept.", a: "David Hurley" },
+            { t: "Focus on progress, not perfection.", a: "Bill Phillips" },
+            { t: "Motivation is what gets you started. Habit is what keeps you going.", a: "Jim Ryun" },
+            { t: "Take care of your body. It's the only place you have to live.", a: "Jim Rohn" },
+            { t: "A goal without a plan is just a wish.", a: "Antoine de Saint-Exupéry" },
+            { t: "Fitness is not about being better than someone else. It's about being better than you were yesterday.", a: "Khloe Kardashian" },
+            { t: "The difference between try and triumph is just a little umph!", a: "Marvin Phillips" },
+            { t: "Success is what happens after you have survived all of your mistakes.", a: "Anora Lee" },
+            { t: "Your health is an investment, not an expense.", a: "Unknown" },
+            { t: "If it doesn't challenge you, it doesn't change you.", a: "Fred DeVito" },
+            { t: "Don't stop when you're tired. Stop when you're done.", a: "David Goggins" },
+            { t: "Strength does not come from physical capacity. It comes from an indomitable will.", a: "Mahatma Gandhi" },
+            { t: "All progress takes place outside the comfort zone.", a: "Michael John Bobak" },
+            { t: "The body achieves what the mind believes.", a: "Napoleon Hill" },
+            { t: "Rome wasn't built in a day, but they were laying bricks every hour.", a: "James Clear" },
+            { t: "You miss 100% of the shots you don't take.", a: "Wayne Gretzky" },
+            { t: "Energy and persistence conquer all things.", a: "Benjamin Franklin" },
+            { t: "What hurts today makes you stronger tomorrow.", a: "Jay Cutler" },
+            { t: "The secret of getting ahead is getting started.", a: "Mark Twain" }
+        ];
+
+        let state = {
+            profile: null, theme: 'dark', water: 0, meals: [], burns: [], streak: 0, lastDate: null, photos: { before: null, after: null }
+        };
+
+        // --- Core Helpers ---
+        const $ = id => document.getElementById(id);
+        const save = () => localStorage.setItem('nutriTrackV3', JSON.stringify(state));
+        const load = () => {
+            const data = localStorage.getItem('nutriTrackV3');
+            if (data) {
+                state = JSON.parse(data);
+                const today = new Date().toDateString();
+                if (state.lastDate !== today) {
+                    if (state.lastDate === new Date(Date.now() - 86400000).toDateString()) state.streak++;
+                    else if (state.lastDate) state.streak = 1;
+                    state.water = 0; state.lastDate = today;
+                }
+            } else { state.lastDate = new Date().toDateString(); state.streak = 1; }
+            updateUI();
+        };
+
+        function animateValue(id, start, end, duration) {
+            const obj = $(id);
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                obj.innerText = Math.floor(progress * (end - start) + start);
+                if (progress < 1) window.requestAnimationFrame(step);
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        // --- UI Updates ---
+        function updateUI() {
+            if (!state.profile) { $('profileModal').classList.add('active'); return; }
+            $('profileModal').classList.remove('active');
+            $('greeting').innerText = `Hello, ${state.profile.name}!`;
+            $('streakBadge').innerText = `🔥 ${state.streak} Day Streak`;
+            document.documentElement.setAttribute('data-theme', state.theme);
+            $('themeToggle').innerText = state.theme === 'dark' ? 'Light' : 'Dark';
+
+            const today = new Date().toDateString();
+            const todayMeals = state.meals.filter(m => m.date === today);
+            const todayBurns = state.burns.filter(b => b.date === today);
+
+            const totalEaten = todayMeals.reduce((acc, m) => acc + m.cals, 0);
+            const totalBurned = todayBurns.reduce((acc, b) => acc + b.cals, 0);
+            const net = totalEaten - totalBurned;
+            const remaining = Math.max(0, state.profile.target - net);
+
+            animateValue('calRem', parseInt($('calRem').innerText) || 0, remaining, 500);
+            $('targetText').innerText = `${state.profile.target} kcal`;
+            $('eatenText').innerText = `${totalEaten} kcal`;
+            $('burnedText').innerText = `${totalBurned} kcal`;
+
+            const perc = Math.min(100, (net / state.profile.target) * 100);
+            const ring = $('progressRing');
+            const circumference = 527.7;
+            ring.style.strokeDashoffset = circumference - (perc / 100) * circumference;
+
+            if (net >= state.profile.target && net > 0) triggerConfetti();
+
+            $('waterCount').innerText = state.water;
+            $('waterFill').style.height = `${(state.water / 8) * 100}%`;
+
+            renderMeals();
+            if (state.photos.before) $('photoBefore').innerHTML = `<img src="${state.photos.before}">`;
+            if (state.photos.after) $('photoAfter').innerHTML = `<img src="${state.photos.after}">`;
+            save();
+        }
+
+        // --- Profile Logic ---
+        $('profileForm').onsubmit = (e) => {
+            e.preventDefault();
+            const w = parseFloat($('profWeight').value);
+            const h = parseFloat($('profHeight').value);
+            const a = parseFloat($('profAge').value);
+            const g = $('profGender').value;
+            const act = parseFloat($('profActivity').value);
+            const goal = parseFloat($('profGoal').value);
+
+            let bmr = (10 * w) + (6.25 * h) - (5 * a);
+            bmr = g === 'male' ? bmr + 5 : bmr - 161;
+            const tdee = Math.round(bmr * act);
+            
+            state.profile = { name: $('profName').value, target: tdee + goal };
+            updateUI();
+        };
+
+        // --- Water ---
+        $('waterPlus').onclick = () => { if (state.water < 8) { state.water++; updateUI(); } };
+        $('waterMinus').onclick = () => { if (state.water > 0) { state.water--; updateUI(); } };
+
+        // --- Meals ---
+        let currentCat = "Breakfast";
+        document.querySelectorAll('.tab').forEach(t => {
+            t.onclick = () => {
+                document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+                t.classList.add('active');
+                currentCat = t.dataset.cat;
+            };
+        });
+
+        const mName = $('mealName');
+        const mSugg = $('suggestions');
+        let selected = null;
+
+        mName.oninput = () => {
+            const val = mName.value.toLowerCase();
+            mSugg.innerHTML = "";
+            if (!val) { mSugg.style.display = "none"; return; }
+            const matches = FOOD_DB.filter(f => f.name.toLowerCase().includes(val));
+            if (matches.length) {
+                mSugg.style.display = "block";
+                matches.forEach(f => {
+                    const div = document.createElement('div');
+                    div.className = "suggestion-item";
+                    div.innerText = f.name;
+                    div.onclick = () => {
+                        selected = f; mName.value = f.name; mSugg.style.display = "none";
+                        updateMealInputs();
+                    };
+                    mSugg.appendChild(div);
+                });
+            }
+        };
+
+        $('mealWeight').oninput = updateMealInputs;
+        function updateMealInputs() {
+            if (!selected) return;
+            const ratio = $('mealWeight').value / 100;
+            $('mealCals').value = Math.round(selected.c * ratio);
+            $('mealP').value = Math.round(selected.p * ratio);
+            $('mealC').value = Math.round(selected.cr * ratio);
+            $('mealF').value = Math.round(selected.f * ratio);
+        }
+
+        $('mealForm').onsubmit = (e) => {
+            e.preventDefault();
+            state.meals.push({
+                id: Date.now(),
+                date: new Date().toDateString(),
+                cat: currentCat,
+                name: mName.value,
+                cals: parseInt($('mealCals').value),
+                p: parseInt($('mealP').value),
+                c: parseInt($('mealC').value),
+                f: parseInt($('mealF').value)
+            });
+            mName.value = ""; selected = null; e.target.reset(); updateUI();
+        };
+
+        function renderMeals() {
+            const list = $('mealList'); list.innerHTML = "";
+            const today = new Date().toDateString();
+            const cats = ["Breakfast", "Lunch", "Dinner", "Snacks"];
+            cats.forEach(c => {
+                const items = state.meals.filter(m => m.date === today && m.cat === c);
+                if (items.length) {
+                    const sum = items.reduce((acc, i) => acc + i.cals, 0);
+                    const h = document.createElement('div'); h.className = "cat-header";
+                    h.innerHTML = `<span>${c}</span><span>${sum} kcal</span>`;
+                    list.appendChild(h);
+                    items.forEach(m => {
+                        const div = document.createElement('div'); div.className = "meal-item";
+                        div.innerHTML = `<span>${m.name}</span><span style="color:var(--accent-color)">${m.cals} kcal</span>`;
+                        div.onclick = () => showDetail(m);
+                        list.appendChild(div);
+                    });
+                }
+            });
+        }
+
+        function showDetail(m) {
+            const modal = $('detailModal');
+            $('detailContent').innerHTML = `
+                <h2>${m.name}</h2>
+                <div style="font-size: 1.5rem; font-weight: 900; margin-bottom: 1rem;">${m.cals} <small>kcal</small></div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; text-align: center;">
+                    <div><div style="color:var(--secondary-text)">P</div><div>${m.p}g</div></div>
+                    <div><div style="color:var(--secondary-text)">C</div><div>${m.c}g</div></div>
+                    <div><div style="color:var(--secondary-text)">F</div><div>${m.f}g</div></div>
+                </div>
+                <button class="btn" style="margin-top: 2rem; background: var(--danger-color);" onclick="deleteMeal(${m.id})">Delete Entry</button>
+                <button class="btn" style="margin-top: 1rem; background: var(--ring-bg);" onclick="$('detailModal').classList.remove('active')">Close</button>
+            `;
+            modal.classList.add('active');
+        }
+
+        window.deleteMeal = (id) => {
+            state.meals = state.meals.filter(m => m.id !== id);
+            $('detailModal').classList.remove('active');
+            updateUI();
+        };
+
+        // --- Burns ---
+        $('burnForm').onsubmit = (e) => {
+            e.preventDefault();
+            const rate = parseFloat($('burnAct').value);
+            const dur = parseFloat($('burnDur').value);
+            state.burns.push({ date: new Date().toDateString(), cals: Math.round(rate * dur) });
+            e.target.reset(); updateUI();
+        };
+
+        // --- Photos ---
+        let currentPhotoType = 'before';
+        $('photoBefore').onclick = () => { currentPhotoType = 'before'; $('photoInput').click(); };
+        $('photoAfter').onclick = () => { currentPhotoType = 'after'; $('photoInput').click(); };
+        $('uploadBtn').onclick = () => { currentPhotoType = 'after'; $('photoInput').click(); };
+
+        $('photoInput').onchange = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (re) => {
+                state.photos[currentPhotoType] = re.target.result;
+                updateUI();
+            };
+            reader.readAsDataURL(file);
+        };
+
+        // --- Quotes ---
+        $('refreshQuote').onclick = () => {
+            const q = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+            $('quoteText').style.opacity = 0;
+            setTimeout(() => {
+                $('quoteText').innerText = `"${q.t}"`;
+                $('quoteAuthor').innerText = `- ${q.a}`;
+                $('quoteText').style.opacity = 1;
+            }, 500);
+        };
+
+        // --- Export ---
+        $('exportBtn').onclick = () => {
+            const today = new Date().toDateString();
+            const meals = state.meals.filter(m => m.date === today);
+            let csv = "Category,Food,Calories,Protein,Carbs,Fat\n";
+            meals.forEach(m => csv += `${m.cat},${m.name},${m.cals},${m.p},${m.c},${m.f}\n`);
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = `NutriTrack_Log_${today}.csv`; a.click();
+        };
+
+        // --- Theme ---
+        $('themeToggle').onclick = () => {
+            state.theme = state.theme === 'dark' ? 'light' : 'dark';
+            updateUI();
+        };
+
+        // --- Confetti ---
+        function triggerConfetti() {
+            const canvas = $('confetti');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            let particles = [];
+            for (let i = 0; i < 100; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width, y: Math.random() * canvas.height - canvas.height,
+                    r: Math.random() * 6 + 2, d: Math.random() * 100,
+                    color: `hsl(${Math.random() * 360}, 70%, 50%)`,
+                    tilt: Math.random() * 10 - 10
+                });
+            }
+            function draw() {
+                ctx.clearRect(0,0,canvas.width,canvas.height);
+                particles.forEach(p => {
+                    ctx.beginPath(); ctx.lineWidth = p.r; ctx.strokeStyle = p.color;
+                    ctx.moveTo(p.x + p.tilt + p.r/2, p.y);
+                    ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r/2);
+                    ctx.stroke();
+                });
+                update();
+            }
+            function update() {
+                particles.forEach(p => {
+                    p.y += Math.cos(p.d) + 1 + p.r/2;
+                    p.tilt = Math.sin(p.d) * 15;
+                    if (p.y < canvas.height) requestAnimationFrame(draw);
+                });
+            }
+            draw();
+        }
+
+        load();
+    </script>
+</body>
+</html>
